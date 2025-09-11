@@ -6,42 +6,42 @@
  * 与内核模块之间的标准化通信协议。该文件确保了跨进程、跨地址空间
  * 的数据结构兼容性和ABI（应用程序二进制接口）稳定性。
  * 
- * 🔗 核心职责：
+ * 核心职责：
  * 1. 数据结构定义：AI数据包、缓冲区布局、控制结构
  * 2. 接口协议规范：IOCTL命令、参数格式、返回值定义
  * 3. 常量和枚举：错误码、状态标志、配置参数
  * 4. 内存布局约定：确保用户空间和内核空间的数据对齐
  * 
- * 📋 主要内容：
+ * 主要内容：
  * ┌─────────────────────────────────────────────────────────┐
- * │ 🎯 AI数据包结构 (ai_data_packet)                        │
+ * │ AI数据包结构 (ai_data_packet)                        │
  * │   ├── 数据包头部：时间戳、序列号、类型标识              │
  * │   ├── 传感器数据：IMU、温度、状态信息                   │
  * │   └── 张量数据：图像、特征向量、AI推理结果              │
  * ├─────────────────────────────────────────────────────────┤
- * │ 🔄 环形缓冲区布局 (ring_buffer_header)                  │
+ * │ 环形缓冲区布局 (ring_buffer_header)                  │
  * │   ├── 生产者-消费者指针：head、tail                     │
  * │   ├── 同步原语：原子计数器、状态标志                    │
  * │   └── 元数据区域：数据包索引、完整性校验                │
  * ├─────────────────────────────────────────────────────────┤
- * │ ⚡ 异步I/O接口 (io_uring支持)                           │
+ * │ 异步I/O接口 (io_uring支持)                           │
  * │   ├── 命令结构：读取、写入、轮询操作                    │
  * │   ├── 状态查询：队列状态、完成统计                      │
  * │   └── 错误处理：超时、重试、恢复机制                    │
  * ├─────────────────────────────────────────────────────────┤
- * │ 🎮 设备控制接口 (IOCTL命令)                             │
+ * │ 设备控制接口 (IOCTL命令)                             │
  * │   ├── 流控制：启动、停止、暂停、恢复                    │
  * │   ├── 配置管理：参数设置、状态查询                      │
  * │   └── 调试支持：性能统计、错误诊断                      │
  * └─────────────────────────────────────────────────────────┘
  * 
- * 🔒 ABI兼容性保证：
+ * ABI兼容性保证：
  * - 结构体字段顺序固定，不允许随意调整
  * - 使用显式的数据类型大小（u32、u64等）
  * - 内存对齐要求明确定义（__attribute__((packed))）
  * - 版本控制机制确保向后兼容性
  * 
- * 📊 性能考虑：
+ * 性能考虑：
  * - 缓存行对齐：减少false sharing
  * - 零拷贝设计：最小化内存拷贝开销
  * - 原子操作：避免锁竞争
@@ -62,9 +62,9 @@
  * IOCTL命令定义 - 用户空间与内核空间的控制接口
  * 
  * 【命令分类】
- * 🎮 流控制命令：START_STREAM, STOP_STREAM
- * 📊 信息查询命令：GET_BUFFER_INFO, GET_URING_STATUS
- * ⚡ 异步I/O命令：URING_CMD
+ * 流控制命令：START_STREAM, STOP_STREAM
+ * 信息查询命令：GET_BUFFER_INFO, GET_URING_STATUS
+ * 异步I/O命令：URING_CMD
  * 
  * 【使用方式】
  * int fd = open("/dev/databus_ai", O_RDWR);
@@ -74,11 +74,11 @@
  * 返回值：成功时返回0，失败时返回-1并设置errno
  * 常见错误：EBUSY(设备忙), EINVAL(参数无效), ENOMEM(内存不足)
  */
-#define DATABUS_IOCTL_START_STREAM _IO(DATABUS_IOCTL_MAGIC, 1)   // 🚀 启动数据流传输（分配DMA缓冲区，启动内核线程）
-#define DATABUS_IOCTL_STOP_STREAM  _IO(DATABUS_IOCTL_MAGIC, 2)   // 🛑 停止数据流传输（释放资源，停止内核线程）
-#define DATABUS_IOCTL_GET_BUFFER_INFO _IOR(DATABUS_IOCTL_MAGIC, 3, struct databus_buffer_info)  // 📋 获取缓冲区布局信息
-#define DATABUS_IOCTL_URING_CMD        _IOWR(DATABUS_IOCTL_MAGIC, 4, struct databus_uring_cmd_args)  // ⚡ 提交io_uring异步命令
-#define DATABUS_IOCTL_GET_URING_STATUS _IOR(DATABUS_IOCTL_MAGIC, 5, struct databus_uring_queue_status)  // 📊 查询io_uring队列状态
+#define DATABUS_IOCTL_START_STREAM _IO(DATABUS_IOCTL_MAGIC, 1)   // 启动数据流传输（分配DMA缓冲区，启动内核线程）
+#define DATABUS_IOCTL_STOP_STREAM  _IO(DATABUS_IOCTL_MAGIC, 2)   // 停止数据流传输（释放资源，停止内核线程）
+#define DATABUS_IOCTL_GET_BUFFER_INFO _IOR(DATABUS_IOCTL_MAGIC, 3, struct databus_buffer_info)  // 获取缓冲区布局信息
+#define DATABUS_IOCTL_URING_CMD        _IOWR(DATABUS_IOCTL_MAGIC, 4, struct databus_uring_cmd_args)  // 提交io_uring异步命令
+#define DATABUS_IOCTL_GET_URING_STATUS _IOR(DATABUS_IOCTL_MAGIC, 5, struct databus_uring_queue_status)  // 查询io_uring队列状态
 
 // 常量定义
 // 定义了设备路径和缓冲区配置参数
@@ -112,16 +112,16 @@ struct databus_buffer_info {
  * 
  * 【内存布局】（总大小：64字节，缓存行友好）
  * ┌─────────────────────────────────────────────────────────┐
- * │ 📋 元数据区域 (16字节)                                   │
+ * │ 元数据区域 (16字节)                                   │
  * │   ├── timestamp_ns: 纳秒级时间戳 (8字节)                │
  * │   ├── sequence_id: 数据包序列号 (4字节)                 │
  * │   └── status: 状态和错误标志 (4字节)                    │
  * ├─────────────────────────────────────────────────────────┤
- * │ 🎯 IMU传感器数据 (24字节)                               │
+ * │ IMU传感器数据 (24字节)                               │
  * │   ├── accel_xyz: 三轴加速度计 (12字节)                  │
  * │   └── gyro_xyz: 三轴陀螺仪 (12字节)                     │
  * ├─────────────────────────────────────────────────────────┤
- * │ 🖼️ 张量数据描述符 (20字节)                              │
+ * │ 张量数据描述符 (20字节)                              │
  * │   ├── tensor_offset: DMA缓冲区偏移量 (4字节)            │
  * │   ├── tensor_size: 数据总大小 (4字节)                   │
  * │   ├── tensor_height: 图像高度 (4字节)                   │
@@ -134,22 +134,22 @@ struct databus_buffer_info {
  */
 struct ai_data_packet {
     /* ==================== 数据包元数据 ==================== */
-    uint64_t timestamp_ns;       // 📅 纳秒级时间戳（CLOCK_MONOTONIC，单调递增，不受系统时间调整影响）
-    uint32_t sequence_id;        // 🔢 数据包序列号（用于检测丢包、重排序和重复包）
-    uint32_t status;             // 🚦 状态标志位（bit0:有效性, bit1:校验和错误, bit2-31:预留）
+    uint64_t timestamp_ns;       // 纳秒级时间戳（CLOCK_MONOTONIC，单调递增，不受系统时间调整影响）
+    uint32_t sequence_id;        // 数据包序列号（用于检测丢包、重排序和重复包）
+    uint32_t status;             // 状态标志位（bit0:有效性, bit1:校验和错误, bit2-31:预留）
     
     /* ==================== IMU传感器数据 ==================== */
     // 6轴IMU数据，模拟真实传感器的输出格式
-    int32_t accel_x, accel_y, accel_z;  // 🏃 三轴加速度计数据（单位：mm/s²，范围：±2000mm/s²）
-    int32_t gyro_x, gyro_y, gyro_z;     // 🌀 三轴陀螺仪数据（单位：mdps，范围：±1000000mdps）
+    int32_t accel_x, accel_y, accel_z;  // 三轴加速度计数据（单位：mm/s²，范围：±2000mm/s²）
+    int32_t gyro_x, gyro_y, gyro_z;     // 三轴陀螺仪数据（单位：mdps，范围：±1000000mdps）
     
     /* ==================== 张量数据描述符 ==================== */
     // 为AI推理和图像处理预留的张量数据描述符
-    uint32_t tensor_offset;      // 📍 张量数据在DMA缓冲区中的字节偏移量
-    uint32_t tensor_size;        // 📏 张量数据的总字节大小（包括所有通道和维度）
-    uint32_t tensor_height;      // 📐 图像/张量的高度（像素或元素数）
-    uint32_t tensor_width;       // 📐 图像/张量的宽度（像素或元素数）
-    uint32_t tensor_format;      // 🎨 数据格式标识（0:RGB888, 1:YUV420, 2:Float32, 3:Int8等）
+    uint32_t tensor_offset;      // 张量数据在DMA缓冲区中的字节偏移量
+    uint32_t tensor_size;        // 张量数据的总字节大小（包括所有通道和维度）
+    uint32_t tensor_height;      // 图像/张量的高度（像素或元素数）
+    uint32_t tensor_width;       // 图像/张量的宽度（像素或元素数）
+    uint32_t tensor_format;      // 数据格式标识（0:RGB888, 1:YUV420, 2:Float32, 3:Int8等）
 };
 
 /**
@@ -176,9 +176,9 @@ struct ai_data_packet {
  * └─────────────────────────────────────────────────────────┘
  */
 struct ring_buffer_header {
-    volatile uint32_t head;      // 🎯 生产者索引（内核写入位置，只有内核线程修改）
-    volatile uint32_t tail;      // 📍 消费者索引（用户读取位置，只有用户空间修改）
-    uint32_t capacity;           // 🔢 环形缓冲区最大数据包容量（编译时确定）
+    volatile uint32_t head;      // 生产者索引（内核写入位置，只有内核线程修改）
+    volatile uint32_t tail;      // 消费者索引（用户读取位置，只有用户空间修改）
+    uint32_t capacity;           // 环形缓冲区最大数据包容量（编译时确定）
 };
 
 // io_uring 命令参数结构体

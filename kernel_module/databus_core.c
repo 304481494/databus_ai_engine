@@ -46,11 +46,11 @@ static u32 frame_sequence = 0;
  * 该线程模拟真实的AI传感器数据流，为用户空间应用提供连续的数据源。
  * 
  * 【核心职责】
- * 1. 🎯 AI数据生成：模拟IMU传感器（加速度计+陀螺仪）和图像数据
- * 2. 📊 环形缓冲区管理：高效的生产者-消费者模式数据传输
- * 3. ⚡ 异步I/O处理：处理io_uring异步请求队列
- * 4. 🕐 时间同步：维护纳秒级时间戳和单调递增序列号
- * 5. 🔄 内存屏障：确保多核CPU环境下的数据一致性
+ * 1. AI数据生成：模拟IMU传感器（加速度计+陀螺仪）和图像数据
+ * 2. 环形缓冲区管理：高效的生产者-消费者模式数据传输
+ * 3. 异步I/O处理：处理io_uring异步请求队列
+ * 4. 时间同步：维护纳秒级时间戳和单调递增序列号
+ * 5. 内存屏障：确保多核CPU环境下的数据一致性
  * 
  * 【性能特性】
  * - 运行频率：约30Hz（每33ms生成一帧数据）
@@ -103,7 +103,7 @@ static int databus_kthread_main(void *data)
         // 检查环形缓冲区是否已满：当head指针的下一个位置等于tail时表示缓冲区满
         // 这是经典的环形缓冲区满判断条件，预留一个空槽位来区分满和空状态
         if (((head + 1) % MAX_PACKETS) == tail) {
-            pr_warn("databus_ai: 🔴 环形缓冲区已满 (head=%u, tail=%u)，丢弃当前帧\n", head, tail);
+            pr_warn("databus_ai: 环形缓冲区已满 (head=%u, tail=%u)，丢弃当前帧\n", head, tail);
             continue;  // 丢弃当前帧，继续下一次循环
         }
         
@@ -113,31 +113,31 @@ static int databus_kthread_main(void *data)
         
         /* ==================== 数据包头部填充 ==================== */
         // 填充数据包元数据，这些信息对用户空间应用的数据处理至关重要
-        pkt->timestamp_ns = ktime_get_real_ns();  // 📅 实时纳秒时间戳（CLOCK_REALTIME，可用于跨系统同步）
-        pkt->sequence_id = frame_sequence++;      // 🔢 帧序列号（单调递增，用于检测丢帧和重排序）
-        pkt->status = 0;                          // ✅ 状态标志（0=正常，非0=错误码）
+        pkt->timestamp_ns = ktime_get_real_ns();  // 实时纳秒时间戳（CLOCK_REALTIME，可用于跨系统同步）
+        pkt->sequence_id = frame_sequence++;      // 帧序列号（单调递增，用于检测丢帧和重排序）
+        pkt->status = 0;                          // 状态标志（0=正常，非0=错误码）
         
         /* ==================== AI传感器数据模拟 ==================== */
         // 模拟6轴IMU传感器数据（3轴加速度计 + 3轴陀螺仪）
         // 使用随机数据模拟真实传感器输出，实际应用中这里会读取硬件寄存器
-        get_random_bytes(&pkt->accel_x, sizeof(pkt->accel_x));  // 🏃 X轴加速度（m/s²）
-        get_random_bytes(&pkt->accel_y, sizeof(pkt->accel_y));  // 🏃 Y轴加速度（m/s²）
-        get_random_bytes(&pkt->accel_z, sizeof(pkt->accel_z));  // 🏃 Z轴加速度（m/s²）
-        get_random_bytes(&pkt->gyro_x, sizeof(pkt->gyro_x));    // 🌀 X轴角速度（rad/s）
-        get_random_bytes(&pkt->gyro_y, sizeof(pkt->gyro_y));    // 🌀 Y轴角速度（rad/s）
-        get_random_bytes(&pkt->gyro_z, sizeof(pkt->gyro_z));    // 🌀 Z轴角速度（rad/s）
+        get_random_bytes(&pkt->accel_x, sizeof(pkt->accel_x));  // X轴加速度（m/s²）
+        get_random_bytes(&pkt->accel_y, sizeof(pkt->accel_y));  // Y轴加速度（m/s²）
+        get_random_bytes(&pkt->accel_z, sizeof(pkt->accel_z));  // Z轴加速度（m/s²）
+        get_random_bytes(&pkt->gyro_x, sizeof(pkt->gyro_x));    // X轴角速度（rad/s）
+        get_random_bytes(&pkt->gyro_y, sizeof(pkt->gyro_y));    // Y轴角速度（rad/s）
+        get_random_bytes(&pkt->gyro_z, sizeof(pkt->gyro_z));    // Z轴角速度（rad/s）
         
         /* ==================== 张量数据占位符 ==================== */
         // --- 为未来的图像/张量数据预留字段 ---
-        pkt->tensor_offset = 0;   // 📍 张量数据在DMA缓冲区中的偏移量（字节）
-        pkt->tensor_size = 0;     // 📏 张量数据总大小（字节）
-        pkt->tensor_height = 0;   // 📐 图像高度（像素）
-        pkt->tensor_width = 0;    // 📐 图像宽度（像素）
-        pkt->tensor_format = 0;   // 🎨 像素格式（RGB、YUV等）
+        pkt->tensor_offset = 0;   // 张量数据在DMA缓冲区中的偏移量（字节）
+        pkt->tensor_size = 0;     // 张量数据总大小（字节）
+        pkt->tensor_height = 0;   // 图像高度（像素）
+        pkt->tensor_width = 0;    // 图像宽度（像素）
+        pkt->tensor_format = 0;   // 像素格式（RGB、YUV等）
         
         /* ==================== 性能监控和调试 ==================== */
         // 添加跟踪点：记录数据包生成事件，用于性能分析和调试
-        // trace_databus_packet_produce(pkt->sequence_id, head, tail);  // 🔍 暂时注释掉
+        // trace_databus_packet_produce(pkt->sequence_id, head, tail);  // 暂时注释掉
         
         /* ==================== 内存一致性保证 ==================== */
         // 写内存屏障：确保上述所有数据写入在head指针更新之前完成
